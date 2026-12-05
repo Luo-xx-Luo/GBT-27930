@@ -171,8 +171,10 @@ const PGN_DB = {
 0x001A00:{name:'CST',fullName:'充电机中止充电',phase:'充电结束阶段',source:'充电机 → BMS',period:'10ms',data:[{bytes:[0],name:'充电机中止充电原因',format:'cst_reason'},{bytes:[1,2],name:'充电机中止充电故障原因',format:'cst_fault'},{bytes:[3],name:'充电机中止充电错误原因',format:'cst_error'}]},
 0x001C00:{name:'BSD',fullName:'车辆统计数据',phase:'充电结束阶段',source:'BMS → 充电机',period:'250ms',data:[{bytes:[0],name:'中止SOC',format:'soc'},{bytes:[1,2],name:'单体蓄电池最低电压',format:'u16_0.01_le',unit:'V'},{bytes:[3,4],name:'单体蓄电池最高电压',format:'u16_0.01_le',unit:'V'},{bytes:[5],name:'最低温度',format:'temp_m50'},{bytes:[6],name:'最高温度',format:'temp_m50'}]},
 0x001D00:{name:'CSD',fullName:'充电机统计数据',phase:'充电结束阶段',source:'充电机 → BMS',period:'250ms',data:[{bytes:[0,1],name:'本次充电时间',format:'u16_le',unit:'min'},{bytes:[2,3],name:'输出能量',format:'u16_0.1_le',unit:'kWh'},{bytes:[4,5,6,7],name:'充电机编号',format:'u32_le'}]},
-0x001E00:{name:'BEM',fullName:'BMS 错误报文',phase:'各阶段',source:'BMS → 充电机',period:'事件触发',data:[{bytes:[0],name:'BEM错误码 Byte1',format:'bem_byte1'},{bytes:[1],name:'BEM错误码 Byte2',format:'bem_byte2'}]},
-0x001F00:{name:'CEM',fullName:'充电机错误报文',phase:'各阶段',source:'充电机 → BMS',period:'事件触发',data:[{bytes:[0],name:'CEM错误码 Byte1',format:'cem_byte1'},{bytes:[1],name:'CEM错误码 Byte2',format:'cem_byte2'},{bytes:[2],name:'CEM错误码 Byte3',format:'cem_byte3'}]},
+0x001E00:{name:'BEM',fullName:'BMS 错误报文',phase:'各阶段',source:'BMS → 充电机',period:'事件触发',data:[{bytes:[0],name:'BEM错误码 Byte1',format:'bem_byte0'},{bytes:[1],name:'BEM错误码 Byte2',format:'bem_byte1'},{bytes:[2],name:'BEM错误码 Byte3',format:'bem_byte2'},{bytes:[3],name:'BEM错误码 Byte4',format:'bem_byte3'}]},
+0x001F00:{name:'CEM',fullName:'充电机错误报文',phase:'各阶段',source:'充电机 → BMS',period:'事件触发',data:[{bytes:[0],name:'CEM错误码 Byte1',format:'cem_byte0'},{bytes:[1],name:'CEM错误码 Byte2',format:'cem_byte1'},{bytes:[2],name:'CEM错误码 Byte3',format:'cem_byte2'},{bytes:[3],name:'CEM错误码 Byte4',format:'cem_byte3'}]},
+//0x001E00:{name:'BEM',fullName:'BMS 错误报文',phase:'各阶段',source:'BMS → 充电机',period:'事件触发',data:[{bytes:[0],name:'BEM错误码 Byte1',format:'bem_byte1'},{bytes:[1],name:'BEM错误码 Byte2',format:'bem_byte2'}]},
+//0x001F00:{name:'CEM',fullName:'充电机错误报文',phase:'各阶段',source:'充电机 → BMS',period:'事件触发',data:[{bytes:[0],name:'CEM错误码 Byte1',format:'cem_byte1'},{bytes:[1],name:'CEM错误码 Byte2',format:'cem_byte2'},{bytes:[2],name:'CEM错误码 Byte3',format:'cem_byte3'}]},
 };
 
 const BAT_TYPES={0x01:'铅酸电池',0x02:'镍氢电池',0x03:'磷酸铁锂电池',0x04:'锰酸锂电池',0x05:'钴酸锂电池',0x06:'三元材料电池',0x07:'聚合物锂离子电池',0x08:'钛酸锂电池',0xFF:'其他电池'};
@@ -317,11 +319,18 @@ function fmtVal(raw,rawBytes,f,u){const un=u?' '+u:'';switch(f){
     case 'cst_reason':{const s=raw&3,t=(raw>>2)&3,u=(raw>>4)&3,v=(raw>>6)&3;return`设定条件:${s===0?'正常':s===1?'达到中止':'不可信'} | 人工:${t===0?'正常':t===1?'人工中止':'不可信'} | 故障:${u===0?'正常':u===1?'故障中止':'不可信'} | 车辆:${v===0?'正常':v===1?'接收BST':'不可信'}`;}
     case 'cst_fault':{const bits=[{n:'过温',o:0},{n:'连接器',o:2},{n:'内部过温',o:4},{n:'电量不能传送',o:6},{n:'急停',o:8},{n:'其它',o:10},{n:'自检',o:12},{n:'预充',o:14}];return bits.map(b=>{const v=(raw>>b.o)&3;return b.n+':'+(v===0?'正常':v===1?'故障':'不可信');}).join(' | ');}
     case 'cst_error':{const s=raw&3,t=(raw>>2)&3,u=(raw>>4)&3;return`电流:${s===0?'匹配':s===1?'不匹配':'不可信'} | 电压:${t===0?'正常':t===1?'异常':'不可信'} | 参数:${u===0?'匹配':u===1?'不匹配':'不可信'}`;}
-    case 'bem_byte1':{const b=[{n:'CRM(0x00)',o:0},{n:'CRM(0xAA)',o:2},{n:'CML',o:4},{n:'CRO',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
-    case 'bem_byte2':{const b=[{n:'CCS',o:0},{n:'CST',o:2},{n:'CSD',o:4},{n:'预留',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
-    case 'cem_byte1':{const b=[{n:'BRM',o:0},{n:'BCP',o:2},{n:'BRO',o:4},{n:'预留',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
-    case 'cem_byte2':{const b=[{n:'BCS',o:0},{n:'BCL',o:2},{n:'BST',o:4},{n:'BSD',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
-    case 'cem_byte3':{const v=raw&3;return`BSM:${v===0?'正常':v===1?'超时':'不可信'} | 预留`;}
+    case 'bem_byte1':{const b=[{n:'CML',o:0},{n:'CRO',o:2}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    case 'bem_byte2':{const b=[{n:'CCS',o:0},{n:'CST',o:2}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    case 'bem_byte3':{const b=[{n:'CSD',o:0},{n:'预留',o:2}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}    
+    case 'cem_byte0':{const b=[{n:'BRM',o:0}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    case 'cem_byte1':{const b=[{n:'BCP',o:0},{n:'BRO',o:2}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    case 'cem_byte2':{const b=[{n:'BCS',o:0},{n:'BCL',o:2},{n:'BST',o:4}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    case 'cem_byte3':{const b=[{n:'BSD',o:0},{n:'BSM',o:2},{n:'预留',o:4}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}    
+    //case 'bem_byte1':{const b=[{n:'CRM(0x00)',o:0},{n:'CRM(0xAA)',o:2},{n:'CML',o:4},{n:'CRO',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    //case 'bem_byte2':{const b=[{n:'CCS',o:0},{n:'CST',o:2},{n:'CSD',o:4},{n:'预留',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    //case 'cem_byte1':{const b=[{n:'BRM',o:0},{n:'BCP',o:2},{n:'BRO',o:4},{n:'预留',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    //case 'cem_byte2':{const b=[{n:'BCS',o:0},{n:'BCL',o:2},{n:'BST',o:4},{n:'BSD',o:6}];return b.map(x=>{const v=(raw>>x.o)&3;return x.n+':'+(v===0?'正常':v===1?'超时':'不可信');}).join(' | ');}
+    //case 'cem_byte3':{const v=raw&3;return`BSM:${v===0?'正常':v===1?'超时':'不可信'} | 预留`;}
     // ★ BRM 车辆通信协议软件版本号 — 8字节结构化解析
     case 'brm_sw_ver':{
         const b=rawBytes;
